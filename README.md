@@ -113,3 +113,7 @@ Then open <http://localhost:7824/viewer/index.html>. For the trimmed-video views
 ## Credit
 
 Dataset: Bear et al., *Physion: Evaluating Physical Prediction from Vision in Humans and Machines*, NeurIPS 2021 Datasets and Benchmarks ([paper](https://arxiv.org/abs/2106.08261), [code and data](https://github.com/cogtoolslab/physics-benchmarking-neurips2021)).
+
+## License
+
+The code is released under the [MIT License](LICENSE). The Physion dataset is the work of its authors and has its own terms.
