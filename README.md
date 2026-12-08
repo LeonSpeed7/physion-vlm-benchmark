@@ -40,22 +40,13 @@ Open `.env.local` and set `OPENAI_API_KEY=` to your key. The file is gitignored.
 
 ### Download the data
 
-The dataset is not included in this repo. Download the labels file and the videos (about 270 MB) from the Physion authors:
+The dataset is not included in this repo. This script downloads the labels and videos (about 270 MB) from the Physion authors, puts them in `data/`, and checks them:
 
 ```bash
-mkdir -p data
-curl -L -o data/stimulus_names_and_labels.csv https://raw.githubusercontent.com/cogtoolslab/physics-benchmarking-neurips2021/fd02f3f12f940c6689a7122e270e4923681024cf/stimuli/stimulus_names_and_labels.csv
-curl -L -o data/Physion.zip https://physics-benchmarking-neurips2021-dataset.s3.amazonaws.com/Physion.zip
-unzip -q data/Physion.zip -d data
+python download_data.py
 ```
 
-You should end up with paths like `data/Physion/Collide/mp4s-redyellow/`. If the unzipped folders are nested differently, move them to match. Check with:
-
-```bash
-python src/dataset.py
-```
-
-It should report 1200 items (600 True / 600 False).
+It should finish with `Ready: 1200 videos (600 True / 600 False)`. The evaluation script then loads the data from `data/` automatically. After it succeeds you can delete `data/Physion.zip`.
 
 ## Run a test
 
