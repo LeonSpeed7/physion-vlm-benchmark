@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PhysionTest-Core Viewer</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --panel: #161b22;
+    --border: #2a2f3a;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #4f8cff;
+    --true: #3fb950;
+    --false: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  .stat { color: var(--muted); font-size: 13px; }
+  select, input {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+    padding: 16px 24px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .card video, .card .thumb-placeholder {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #000;
+    display: block;
+    object-fit: cover;
+  }
+  .card-meta {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .card-meta .id { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+  .badge.true { background: rgba(63,185,80,0.15); color: var(--true); }
+  .badge.false { background: rgba(248,81,73,0.15); color: var(--false); }
+  #pager {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px;
+    color: var(--muted);
+    align-items: center;
+    font-size: 13px;
+  }
+  button {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  button:disabled { opacity: 0.4; cursor: default; }
+
+  #overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 10;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  #overlay.open { display: flex; }
+  #modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    max-width: 900px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: minmax(280px, 420px) 1fr;
+    gap: 0;
+  }
+  #modal video {
+    width: 100%;
+    display: block;
+    background: #000;
+  }
+  #modal-info { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  #modal-info h2 { margin: 0; font-size: 15px; word-break: break-all; }
+  .kv { font-size: 13px; color: var(--muted); }
+  .kv b { color: var(--text); font-weight: 500; }
+  .prompt-box {
+    background: #0e1116;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+  .modal-condition {
+    display: flex;
+    gap: 6px;
+  }
+  .modal-condition button {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+  .modal-condition button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #close-modal {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+  }
+  #modal-wrap { position: relative; }
+
+  .cutoff-bar {
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    background: var(--false);
+  }
+  .cutoff-bar .visible {
+    background: var(--accent);
+    height: 100%;
+  }
+  .cutoff-note { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .cutoff-note b { color: var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>PhysionTest-Core</h1>
+  <span class="stat" id="stat"></span>
+  <select id="scenario-filter"><option value="">All scenarios</option></select>
+  <select id="label-filter">
+    <option value="">All labels</option>
+    <option value="true">Contact (True)</option>
+    <option value="false">No contact (False)</option>
+  </select>
+  <select id="variant">
+    <option value="video_redyellow">Model input (red/yellow) — full video</option>
+    <option value="video_original">Original colors — full video</option>
+    <option value="video_redyellow_trimmed">Model input (red/yellow) — trimmed to cutoff</option>
+    <option value="video_original_trimmed">Original colors — trimmed to cutoff</option>
+  </select>
+  <input id="search" placeholder="Search stim_id..." />
+</header>
+
+<div id="grid"></div>
+<div id="pager"></div>
+
+<div id="overlay">
+  <div id="modal-wrap">
+    <button id="close-modal">Close</button>
+    <div id="modal">
+      <video id="modal-video" controls autoplay loop muted playsinline></video>
+      <div id="modal-info">
+        <h2 id="modal-id"></h2>
+        <div class="kv">Scenario: <b id="modal-scenario"></b></div>
+        <div class="kv">Ground truth: <span class="badge" id="modal-label"></span></div>
+        <div>
+          <div class="cutoff-bar"><div class="visible" id="cutoff-visible-bar"></div></div>
+          <div class="cutoff-note" id="cutoff-note"></div>
+          <button id="seek-to-cutoff" style="margin-top:6px;">Jump to cutoff</button>
+        </div>
+        <div class="modal-condition">
+          <button data-c="zero_shot" class="active">zero-shot</button>
+          <button data-c="cot">chain-of-thought</button>
+          <button data-c="few_shot">few-shot</button>
+          <button data-c="cot_few_shot">cot + few-shot</button>
+        </div>
+        <div>
+          <div class="kv" style="margin-bottom:6px;">Exact prompt sent to the model:</div>
+          <div class="prompt-box" id="modal-prompt"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Kept in sync with src/prompts.py — this is the literal text sent to the model.
+// Note: in the real prompt, each image is preceded by a "Frame at t=X.XXs:" text
+// item (per-frame timestamps), omitted here for brevity.
+const BASE_QUESTION = `You are shown frame(s) from a physics simulation video. The video stops before the outcome is known. There is a red object (the agent) and a yellow object or zone (the patient). Based on the motion and positions shown, will the red object end up touching the yellow object/zone?
+Across this dataset, roughly half of clips result in contact and half do not -- do not lean toward either answer without visual evidence.`;
+
+const QUESTION = `${BASE_QUESTION}
+Answer with exactly one word: Yes or No.`;
+
+const COT_QUESTION = `${BASE_QUESTION}
+First, briefly reason step by step about the objects' positions and motion using the frame timestamps given -- keep in mind that motion can accelerate (e.g. a tipping object can speed up rather than stay slow) and that an object leaving the frame may still be moving toward the target rather than away from it. Then on a new final line, answer with exactly one word: Yes or No.`;
+
+const COT_FEW_SHOT_QUESTION = `${BASE_QUESTION}
+Using the example videos above (each showing whether contact occurred) as a reference for what contact and no-contact look like in this scenario, reason step by step about the query video: estimate the red object's position and motion at each frame using the timestamps given, compare its trajectory pattern to the examples you just saw, and keep in mind that motion can accelerate (a tipping object can speed up rather than stay slow) and that an object leaving the frame may still be moving toward the target rather than away from it. Then on a new final line, answer with exactly only one word: Yes or No You cannot respond none or some form of that.`;
+
+const FEW_SHOT_PREAMBLE = `Here are example predictions from similar physics simulation videos in the same scenario, each followed by their correct answer.
+
+[Frame at t=..s:] [example frames] Answer: Yes
+[Frame at t=..s:] [example frames] Answer: No
+
+Now, here is the video to predict:`;
+
+function promptFor(condition) {
+  if (condition === "cot_few_shot") return `${FEW_SHOT_PREAMBLE}\n[query frame(s)]\n${COT_FEW_SHOT_QUESTION}`;
+  if (condition === "cot") return COT_QUESTION;
+  if (condition === "few_shot") return `${FEW_SHOT_PREAMBLE}\n[query frame(s)]\n${QUESTION}`;
+  return QUESTION;
+}
+
+const PAGE_SIZE = 30;
+let allRows = [];
+let filtered = [];
+let page = 0;
+let variantKey = "video_redyellow";
+let modalCondition = "zero_shot";
+let modalRow = null;
+
+const grid = document.getElementById("grid");
+const pager = document.getElementById("pager");
+const stat = document.getElementById("stat");
+const scenarioFilter = document.getElementById("scenario-filter");
+const labelFilter = document.getElementById("label-filter");
+const searchInput = document.getElementById("search");
+const variantSelect = document.getElementById("variant");
+const overlay = document.getElementById("overlay");
+const modalVideo = document.getElementById("modal-video");
+const modalId = document.getElementById("modal-id");
+const modalScenario = document.getElementById("modal-scenario");
+const modalLabel = document.getElementById("modal-label");
+const modalPrompt = document.getElementById("modal-prompt");
+const cutoffVisibleBar = document.getElementById("cutoff-visible-bar");
+const cutoffNote = document.getElementById("cutoff-note");
+const seekToCutoffBtn = document.getElementById("seek-to-cutoff");
+
+function openModal(row) {
+  modalRow = row;
+  modalCondition = "zero_shot";
+  document.querySelectorAll(".modal-condition button").forEach(b => b.classList.toggle("active", b.dataset.c === modalCondition));
+  modalVideo.src = "../" + row[variantKey];
+  modalId.textContent = row.stim_id;
+  modalScenario.textContent = row.scenario;
+  modalLabel.textContent = row.label ? "contact" : "no contact";
+  modalLabel.className = "badge " + row.label;
+  modalPrompt.textContent = promptFor(modalCondition);
+
+  const totalFrames = Number(row.total_frames);
+  const cutoffFrame = Number(row.cutoff_frame);
+  const clipSeconds = totalFrames && row.fps ? (totalFrames / row.fps).toFixed(1) : "?";
+  const isTrimmed = variantKey.endsWith("_trimmed");
+  seekToCutoffBtn.style.display = isTrimmed ? "none" : "";
+  if (isTrimmed) {
+    cutoffVisibleBar.style.width = "100%";
+    cutoffNote.innerHTML = `This <b>is</b> the trimmed clip (<b>${row.stop_seconds}s</b>, frames 0–${cutoffFrame}) — physically cut from the original ${clipSeconds}s video, exactly what the model receives.`;
+  } else {
+    const pct = totalFrames ? Math.min(100, (cutoffFrame / (totalFrames - 1)) * 100) : 0;
+    cutoffVisibleBar.style.width = pct.toFixed(1) + "%";
+    cutoffNote.innerHTML = `Model sees frames 0–${cutoffFrame} (<b>${row.stop_seconds}s</b> of the ${clipSeconds}s clip). Everything after the blue segment above is hidden from the model — it must predict the outcome, not observe it.`;
+  }
+
+  overlay.classList.add("open");
+}
+
+seekToCutoffBtn.addEventListener("click", () => {
+  if (!modalRow || !modalRow.fps) return;
+  modalVideo.currentTime = Number(modalRow.cutoff_frame) / Number(modalRow.fps);
+  modalVideo.pause();
+});
+
+function closeModal() {
+  overlay.classList.remove("open");
+  modalVideo.pause();
+  modalVideo.src = "";
+}
+
+document.getElementById("close-modal").addEventListener("click", closeModal);
+overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+document.querySelectorAll(".modal-condition button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    modalCondition = btn.dataset.c;
+    document.querySelectorAll(".modal-condition button").forEach(b => b.classList.toggle("active", b === btn));
+    modalPrompt.textContent = promptFor(modalCondition);
+  });
+});
+
+fetch("data.json").then(r => r.json()).then(rows => {
+  allRows = rows;
+  const scenarios = [...new Set(rows.map(r => r.scenario))].sort();
+  for (const s of scenarios) {
+    const opt = document.createElement("option");
+    opt.value = s; opt.textContent = s;
+    scenarioFilter.appendChild(opt);
+  }
+  applyFilters();
+});
+
+function applyFilters() {
+  const s = scenarioFilter.value;
+  const l = labelFilter.value;
+  const q = searchInput.value.trim().toLowerCase();
+  filtered = allRows.filter(r =>
+    (!s || r.scenario === s) &&
+    (!l || String(r.label).toLowerCase() === l) &&
+    (!q || r.stim_id.toLowerCase().includes(q))
+  );
+  page = 0;
+  render();
+}
+
+function render() {
+  variantKey = variantSelect.value;
+  stat.textContent = `${filtered.length} / ${allRows.length} stimuli`;
+  grid.innerHTML = "";
+  const start = page * PAGE_SIZE;
+  const pageRows = filtered.slice(start, start + PAGE_SIZE);
+
+  for (const row of pageRows) {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const video = document.createElement("video");
+    video.src = "../" + row[variantKey];
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.preload = "none";
+    card.appendChild(video);
+
+    card.addEventListener("mouseenter", () => video.play().catch(() => {}));
+    card.addEventListener("mouseleave", () => { video.pause(); video.currentTime = 0; });
+    card.addEventListener("click", () => openModal(row));
+
+    const meta = document.createElement("div");
+    meta.className = "card-meta";
+    meta.innerHTML = `
+      <div class="id" title="${row.stim_id}">${row.stim_id}</div>
+      <div>${row.scenario}</div>
+      <span class="badge ${row.label}">${row.label ? "contact" : "no contact"}</span>
+    `;
+    card.appendChild(meta);
+    grid.appendChild(card);
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  pager.innerHTML = "";
+  const prev = document.createElement("button");
+  prev.textContent = "Prev";
+  prev.disabled = page === 0;
+  prev.onclick = () => { page--; render(); };
+  const next = document.createElement("button");
+  next.textContent = "Next";
+  next.disabled = page >= totalPages - 1;
+  next.onclick = () => { page++; render(); };
+  const label = document.createElement("span");
+  label.textContent = `Page ${page + 1} / ${totalPages}`;
+  pager.append(prev, label, next);
+}
+
+scenarioFilter.addEventListener("change", applyFilters);
+labelFilter.addEventListener("change", applyFilters);
+searchInput.addEventListener("input", applyFilters);
+variantSelect.addEventListener("change", render);
+</script>
+
+</body>
+</html>
